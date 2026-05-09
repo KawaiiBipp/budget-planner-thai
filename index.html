@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>กระเป๋าเงินไทย — Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F5F0;
+  --surface: #FFFFFF;
+  --surface2: #F0EDE6;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #1A1916;
+  --text2: #6B6860;
+  --text3: #9E9C97;
+  --amber: #C47B1A;
+  --amber-bg: #FDF3E0;
+  --green: #1F7A4B;
+  --green-bg: #E6F5EC;
+  --blue: #1A5FA8;
+  --blue-bg: #E6EEF9;
+  --red: #B03030;
+  --red-bg: #FBEAEA;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Layout */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0 16px;
+}
+.main { flex: 1; padding: 32px 28px; overflow-y: auto; }
+
+/* Sidebar */
+.brand {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -.2px;
+}
+.brand-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.plan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 99px;
+  margin-top: 8px;
+  cursor: pointer;
+  border: none;
+  transition: opacity .15s;
+}
+.plan-pill:hover { opacity: .8; }
+.plan-free { background: var(--surface2); color: var(--text2); }
+.plan-pro { background: var(--amber-bg); color: var(--amber); }
+
+.nav-section {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text3);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 12px 20px 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  font-size: 13px;
+  color: var(--text2);
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  transition: all .12s;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-weight: 500;
+}
+.nav-icon { font-size: 16px; width: 18px; text-align: center; }
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px 0;
+  border-top: 1px solid var(--border);
+}
+.month-display {
+  font-size: 12px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Pages */
+.page { display: none; animation: fadeIn .2s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Page header */
+.page-header { margin-bottom: 24px; }
+.page-title { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -.3px; }
+.page-sub { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+/* Metric grid */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.metric-label { font-size: 11px; color: var(--text3); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+.metric-value { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -.5px; font-family: 'IBM Plex Mono', monospace; }
+.metric-note { font-size: 11px; margin-top: 4px; }
+
+/* Bag cards */
+.bags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.bag {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  transition: border-color .15s;
+}
+.bag:hover { border-color: var(--border2); }
+.bag-icon-wrap {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.bag-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+.bag-amount { font-size: 20px; font-weight: 600; letter-spacing: -.4px; font-family: 'IBM Plex Mono', monospace; margin: 4px 0 10px; }
+.bar-track { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+.bar-fill { height: 5px; border-radius: 99px; transition: width .5s ease; }
+.bag-detail { font-size: 11px; color: var(--text3); }
+
+/* Card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); text-transform: uppercase; letter-spacing: .06em; }
+
+/* Transaction list */
+.tx-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tx-item:last-child { border-bottom: none; padding-bottom: 0; }
+.tx-cat-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.tx-cat-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tx-name { flex: 1; font-size: 13px; color: var(--text); }
+.tx-date { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.tx-amount { font-size: 13px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+.tx-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--text3); font-size: 16px; padding: 0 2px;
+  line-height: 1; transition: color .1s;
+}
+.tx-del:hover { color: var(--red); }
+
+/* Empty state */
+.empty { text-align: center; padding: 32px 16px; color: var(--text3); font-size: 13px; }
+.empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+/* Form */
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: flex-end; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+.form-group input, .form-group select {
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: 'Sarabun', sans-serif;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--amber); }
+.form-group.grow { flex: 1; min-width: 140px; }
+.form-group.w-num { width: 110px; }
+
+/* Buttons */
+.btn {
+  padding: 9px 18px;
+  font-size: 13px;
+  font-family: 'Sarabun', sans-serif;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .15s;
+  display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--text); color: #fff; }
+.btn-primary:hover { background: #333; }
+.btn-amber { background: var(--amber); color: #fff; }
+.btn-amber:hover { background: #A36415; }
+.btn-outline { background: transparent; border-color: var(--border2); color: var(--text2); }
+.btn-outline:hover { background: var(--surface2); }
+.btn-full { width: 100%; justify-content: center; }
+
+/* Settings form */
+.settings-group { margin-bottom: 20px; }
+.settings-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; display: block; }
+.settings-input {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-family: 'Sarabun', sans-serif;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.settings-input:focus { border-color: var(--amber); }
+.pct-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.pct-hint { font-size: 11px; color: var(--text3); margin-top: 6px; }
+.save-msg { font-size: 12px; margin-top: 10px; text-align: center; min-height: 16px; }
+
+/* Report bars */
+.report-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.report-row:last-child { border-bottom: none; }
+.report-cat { font-size: 11px; font-weight: 500; min-width: 64px; padding: 3px 8px; border-radius: 99px; text-align: center; }
+.report-bar-wrap { flex: 1; background: var(--surface2); border-radius: 99px; height: 6px; }
+.report-bar { height: 6px; border-radius: 99px; }
+.report-amt { font-size: 12px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; min-width: 72px; text-align: right; }
+.report-pct { font-size: 11px; color: var(--text3); min-width: 30px; text-align: right; }
+
+/* Upgrade */
+.plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.plan-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.plan-card.featured { border: 2px solid var(--amber); }
+.plan-name { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+.plan-price { font-size: 26px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; color: var(--text); margin-bottom: 4px; }
+.plan-price span { font-size: 13px; font-weight: 400; color: var(--text3); }
+.plan-feature { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text2); padding: 4px 0; line-height: 1.4; }
+.plan-feature .chk { color: var(--green); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.plan-feature .no { color: var(--text3); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.plan-rec { font-size: 10px; background: var(--amber-bg); color: var(--amber); padding: 3px 10px; border-radius: 99px; display: inline-block; margin-bottom: 8px; font-weight: 600; }
+
+/* Lock overlay */
+.lock-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  margin-top: 8px;
+}
+.lock-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.lock-sub { font-size: 12px; color: var(--text3); margin-bottom: 14px; line-height: 1.5; }
+
+/* Tag colors */
+.cat-อาหาร { background: #FDF3E0; color: #9B5C0A; }
+.cat-เดินทาง { background: var(--blue-bg); color: var(--blue); }
+.cat-บันเทิง { background: #EEF0FE; color: #4A46A8; }
+.cat-สุขภาพ { background: var(--green-bg); color: var(--green); }
+.cat-ช้อปปิ้ง { background: #FDE8F0; color: #9B2B5C; }
+.cat-อื่นๆ { background: var(--surface2); color: var(--text2); }
+.dot-อาหาร { background: #E8891A; }
+.dot-เดินทาง { background: var(--blue); }
+.dot-บันเทิง { background: #4A46A8; }
+.dot-สุขภาพ { background: var(--green); }
+.dot-ช้อปปิ้ง { background: #9B2B5C; }
+.dot-อื่นๆ { background: var(--text3); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--text); color: #fff;
+  padding: 10px 20px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500;
+  transition: transform .3s ease; z-index: 999;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Mobile nav */
+.mobile-nav {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 8px 0 env(safe-area-inset-bottom, 8px);
+  z-index: 100;
+}
+.mobile-nav-inner { display: flex; justify-content: space-around; }
+.mobile-nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 4px 16px;
+  background: none; border: none; cursor: pointer;
+  font-family: 'Sarabun', sans-serif;
+  color: var(--text3); font-size: 10px;
+  transition: color .15s;
+}
+.mobile-nav-btn.active { color: var(--amber); }
+.mobile-nav-btn .icon { font-size: 20px; }
+
+@media (max-width: 680px) {
+  .sidebar { display: none; }
+  .mobile-nav { display: block; }
+  .main { padding: 20px 16px 80px; }
+  .bags { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .plan-grid { grid-template-columns: 1fr; }
+  .pct-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-name">กระเป๋าเงินไทย</div>
+      <div class="brand-sub">Budget Planner สำหรับคนไทย</div>
+      <button class="plan-pill plan-free" id="sidebar-plan" onclick="showPage('upgrade')">แพ็กเกจฟรี ·  อัปเกรด</button>
+    </div>
+
+    <div class="nav-section">เมนูหลัก</div>
+    <button class="nav-item active" id="nav-home" onclick="showPage('home')">
+      <span class="nav-icon">◈</span> ภาพรวม
+    </button>
+    <button class="nav-item" id="nav-add" onclick="showPage('add')">
+      <span class="nav-icon">＋</span> บันทึกรายจ่าย
+    </button>
+    <button class="nav-item" id="nav-report" onclick="showPage('report')">
+      <span class="nav-icon">▦</span> รายงาน
+    </button>
+    <div class="nav-section">ตั้งค่า</div>
+    <button class="nav-item" id="nav-settings" onclick="showPage('settings')">
+      <span class="nav-icon">⚙</span> ตั้งค่ารายรับ
+    </button>
+    <button class="nav-item" id="nav-upgrade" onclick="showPage('upgrade')">
+      <span class="nav-icon">★</span> อัปเกรด Pro
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="month-display">
+        <span>📅</span>
+        <span id="sidebar-month"></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="page-header">
+        <div class="page-title">ภาพรวมเดือนนี้</div>
+        <div class="page-sub" id="home-month-sub"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">รายรับทั้งหมด</div>
+          <div class="metric-value" id="m-income">฿0</div>
+          <div class="metric-note" style="color:var(--text3)" id="m-income-note">ยังไม่ได้ตั้งค่า</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">ใช้ไปแล้ว</div>
+          <div class="metric-value" id="m-spent">฿0</div>
+          <div class="metric-note" id="m-spent-note" style="color:var(--amber)">0% ของรายรับ</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">คงเหลือ (ใช้จ่าย)</div>
+          <div class="metric-value" id="m-left">฿0</div>
+          <div class="metric-note" style="color:var(--text3)">กระเป๋าใช้จ่าย</div>
+        </div>
+      </div>
+
+      <div class="bags">
+        <div class="bag">
+          <div class="bag-icon-wrap" style="background:var(--amber-bg)">💰</div>
+          <div class="bag-label">ใช้จ่าย (<span id="b1-pct">50</span>%)</div>
+          <div class="bag-amount" style="color:var(--amber)" id="b1-amt">฿0</div>
+          <div class="bar-track"><div class="bar-fill" id="b1-bar" style="width:0%;background:var(--amber)"></div></div>
+          <div class="bag-detail" id="b1-detail">ใช้ ฿0 · เหลือ ฿0</div>
+        </div>
+        <div class="bag">
+          <div class="bag-icon-wrap" style="background:var(--green-bg)">🐷</div>
+          <div class="bag-label">ออม (<span id="b2-pct">30</span>%)</div>
+          <div class="bag-amount" style="color:var(--green)" id="b2-amt">฿0</div>
+          <div class="bar-track"><div class="bar-fill" id="b2-bar" style="width:0%;background:var(--green)"></div></div>
+          <div class="bag-detail" id="b2-detail">เป้าหมาย ฿0</div>
+        </div>
+        <div class="bag">
+          <div class="bag-icon-wrap" style="background:var(--blue-bg)">📈</div>
+          <div class="bag-label">ลงทุน (<span id="b3-pct">20</span>%)</div>
+          <div class="bag-amount" style="color:var(--blue)" id="b3-amt">฿0</div>
+          <div class="bar-track"><div class="bar-fill" id="b3-bar" style="width:0%;background:var(--blue)"></div></div>
+          <div class="bag-detail" id="b3-detail">DCA ฿0/เดือน</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">รายการล่าสุด</div>
+          <button class="btn btn-outline" style="font-size:11px;padding:5px 12px" onclick="showPage('add')">ดูทั้งหมด →</button>
+        </div>
+        <div id="recent-tx"></div>
+      </div>
+    </div>
+
+    <!-- ADD -->
+    <div class="page" id="page-add">
+      <div class="page-header">
+        <div class="page-title">บันทึกรายจ่าย</div>
+        <div class="page-sub">เพิ่มรายการที่ใช้จ่ายได้เลย</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">เพิ่มรายการใหม่</div>
+        <div class="form-row">
+          <div class="form-group grow">
+            <label class="form-label">ชื่อรายการ</label>
+            <input type="text" id="tx-name" placeholder="เช่น ข้าวกลางวัน, Grab">
+          </div>
+          <div class="form-group w-num">
+            <label class="form-label">จำนวน (฿)</label>
+            <input type="number" id="tx-amt" placeholder="0" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">หมวด</label>
+            <select id="tx-cat">
+              <option value="อาหาร">🍜 อาหาร</option>
+              <option value="เดินทาง">🚗 เดินทาง</option>
+              <option value="บันเทิง">🎬 บันเทิง</option>
+              <option value="สุขภาพ">💊 สุขภาพ</option>
+              <option value="ช้อปปิ้ง">🛍 ช้อปปิ้ง</option>
+              <option value="อื่นๆ">📦 อื่นๆ</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end">
+            <button class="btn btn-primary" onclick="addTx()">+ เพิ่ม</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">รายการทั้งหมด (<span id="tx-count">0</span>)</div>
+          <div id="tx-total" style="font-size:13px;font-weight:600;font-family:'IBM Plex Mono',monospace;color:var(--red)">฿0</div>
+        </div>
+        <div id="all-tx"></div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="page" id="page-report">
+      <div class="page-header">
+        <div class="page-title">รายงาน</div>
+        <div class="page-sub">สรุปการใช้จ่ายแยกหมวดหมู่</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">สัดส่วนการใช้จ่ายเดือนนี้</div>
+        <div id="report-cats"></div>
+      </div>
+      <div class="lock-box">
+        <div class="lock-title">🔒 ฟีเจอร์ Pro — รายงานย้อนหลัง 6 เดือน</div>
+        <div class="lock-sub">เปรียบเทียบการใช้จ่ายแต่ละเดือน ดูแนวโน้ม<br>และ Export เป็น PDF ได้ทันที</div>
+        <button class="btn btn-amber" onclick="showPage('upgrade')">อัปเกรดเป็น Pro · ฿149/เดือน</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-title">ตั้งค่ารายรับ</div>
+        <div class="page-sub">ใส่รายรับต่อเดือน ระบบจะแบ่งกระเป๋าให้อัตโนมัติ</div>
+      </div>
+      <div class="card">
+        <div class="settings-group">
+          <label class="settings-label">รายรับต่อเดือน (บาท)</label>
+          <input class="settings-input" type="number" id="income-val" placeholder="เช่น 25000" min="0">
+        </div>
+        <div class="settings-group">
+          <label class="settings-label">สัดส่วนกระเป๋า (รวมต้องได้ 100%)</label>
+          <div class="pct-row">
+            <div>
+              <div class="form-label" style="margin-bottom:5px">💰 ใช้จ่าย (%)</div>
+              <input class="settings-input" type="number" id="pct1-val" value="50" min="0" max="100">
+            </div>
+            <div>
+              <div class="form-label" style="margin-bottom:5px">🐷 ออม (%)</div>
+              <input class="settings-input" type="number" id="pct2-val" value="30" min="0" max="100">
+            </div>
+            <div>
+              <div class="form-label" style="margin-bottom:5px">📈 ลงทุน (%)</div>
+              <input class="settings-input" type="number" id="pct3-val" value="20" min="0" max="100">
+            </div>
+          </div>
+          <div class="pct-hint" id="pct-hint">รวม: 100% ✓</div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveSettings()">บันทึกและคำนวณ</button>
+        <div class="save-msg" id="save-msg"></div>
+      </div>
+    </div>
+
+    <!-- UPGRADE -->
+    <div class="page" id="page-upgrade">
+      <div class="page-header">
+        <div class="page-title">เลือกแพ็กเกจ</div>
+        <div class="page-sub">ปลดล็อกฟีเจอร์ทั้งหมดด้วย Pro</div>
+      </div>
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div class="plan-name">ฟรี</div>
+          <div class="plan-price">฿0</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:14px">ตลอดชีพ</div>
+          <div class="plan-feature"><span class="chk">✓</span>แบ่งกระเป๋า 3 ใบ</div>
+          <div class="plan-feature"><span class="chk">✓</span>บันทึกรายจ่ายรายวัน</div>
+          <div class="plan-feature"><span class="chk">✓</span>สรุปรายเดือน</div>
+          <div class="plan-feature"><span class="chk">✓</span>รายงานแยกหมวด</div>
+          <div class="plan-feature"><span class="no">✕</span><span style="color:var(--text3)">ย้อนหลัง 6 เดือน</span></div>
+          <div class="plan-feature"><span class="no">✕</span><span style="color:var(--text3)">Export PDF</span></div>
+          <div class="plan-feature"><span class="no">✕</span><span style="color:var(--text3)">AI Prompt Pack</span></div>
+          <div class="plan-feature"><span class="no">✕</span><span style="color:var(--text3)">เป้าหมายการออม</span></div>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-rec">แนะนำ</div>
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">฿149<span>/เดือน</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:14px">หรือ ฿990/ปี (ประหยัด 45%)</div>
+          <div class="plan-feature"><span class="chk">✓</span>ทุกอย่างในแพ็กฟรี</div>
+          <div class="plan-feature"><span class="chk">✓</span>รายงานย้อนหลัง 6 เดือน</div>
+          <div class="plan-feature"><span class="chk">✓</span>Export PDF ได้ทันที</div>
+          <div class="plan-feature"><span class="chk">✓</span>AI Prompt Pack 20+ ข้อ</div>
+          <div class="plan-feature"><span class="chk">✓</span>ตั้งเป้าหมายการออม</div>
+          <div class="plan-feature"><span class="chk">✓</span>แจ้งเตือนเมื่อเกิน Budget</div>
+          <button class="btn btn-amber btn-full" style="margin-top:16px" onclick="activatePro()">เริ่มใช้ Pro ทันที →</button>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-full" onclick="showPage('home')">กลับหน้าแรก</button>
+    </div>
+
+  </main>
+</div>
+
+<!-- Mobile Nav -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mobile-nav-btn active" id="mnav-home" onclick="showPage('home')">
+      <span class="icon">◈</span><span>ภาพรวม</span>
+    </button>
+    <button class="mobile-nav-btn" id="mnav-add" onclick="showPage('add')">
+      <span class="icon">＋</span><span>บันทึก</span>
+    </button>
+    <button class="mobile-nav-btn" id="mnav-report" onclick="showPage('report')">
+      <span class="icon">▦</span><span>รายงาน</span>
+    </button>
+    <button class="mobile-nav-btn" id="mnav-settings" onclick="showPage('settings')">
+      <span class="icon">⚙</span><span>ตั้งค่า</span>
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PAGES = ['home','add','report','settings','upgrade'];
+let state = {
+  income: 0,
+  pct: [50,30,20],
+  txs: [],
+  pro: false,
+  nextId: 1
+};
+
+function loadState(){
+  try {
+    const s = localStorage.getItem('bpt_state');
+    if(s) state = JSON.parse(s);
+  } catch(e){}
+}
+
+function saveState(){
+  try { localStorage.setItem('bpt_state', JSON.stringify(state)); } catch(e){}
+}
+
+function fmt(n){
+  return '฿' + Math.round(n).toLocaleString('th-TH');
+}
+
+function getMonthLabel(){
+  const d = new Date();
+  const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  return months[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+}
+
+function showPage(p){
+  PAGES.forEach(id => {
+    const el = document.getElementById('page-'+id);
+    if(el) el.classList.toggle('active', id===p);
+    const nb = document.getElementById('nav-'+id);
+    if(nb) nb.classList.toggle('active', id===p);
+    const mnb = document.getElementById('mnav-'+id);
+    if(mnb) mnb.classList.toggle('active', id===p);
+  });
+  if(p==='home') renderHome();
+  if(p==='add') renderAddPage();
+  if(p==='report') renderReport();
+  if(p==='settings') renderSettings();
+  window.scrollTo(0,0);
+}
+
+function renderHome(){
+  const income = state.income;
+  const spent = state.txs.reduce((s,t) => s+t.amt, 0);
+  const pcts = state.pct;
+  const allocs = pcts.map(p => Math.round(income * p / 100));
+  const remaining = Math.max(0, allocs[0] - spent);
+  const spentPct = income > 0 ? Math.round(spent/income*100) : 0;
+
+  document.getElementById('m-income').textContent = fmt(income);
+  document.getElementById('m-income-note').textContent = income > 0 ? 'รายรับเดือนนี้' : 'ไปที่ตั้งค่าก่อน';
+  document.getElementById('m-spent').textContent = fmt(spent);
+  document.getElementById('m-spent-note').textContent = spentPct + '% ของรายรับ';
+  document.getElementById('m-spent-note').style.color = spentPct > 80 ? 'var(--red)' : spentPct > 50 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('m-left').textContent = fmt(remaining);
+
+  ['b1','b2','b3'].forEach((b,i) => {
+    document.getElementById(b+'-pct').textContent = pcts[i];
+    document.getElementById(b+'-amt').textContent = fmt(allocs[i]);
+    const usedPct = allocs[i] > 0 ? Math.min(100, Math.round((i===0?spent:0)/allocs[i]*100)) : 0;
+    document.getElementById(b+'-bar').style.width = (i===0?usedPct:100)+'%';
+    if(i===0) document.getElementById(b+'-detail').textContent = 'ใช้ ' + fmt(spent) + ' · เหลือ ' + fmt(remaining);
+    else if(i===1) document.getElementById(b+'-detail').textContent = 'เป้าหมาย ' + fmt(allocs[i]) + '/เดือน';
+    else document.getElementById(b+'-detail').textContent = 'DCA ' + fmt(allocs[i]) + '/เดือน';
+  });
+
+  const recent = [...state.txs].reverse().slice(0, 5);
+  const el = document.getElementById('recent-tx');
+  if(recent.length === 0){
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📝</div>ยังไม่มีรายการ<br>ไปที่ "บันทึกรายจ่าย" เพื่อเริ่มต้น</div>';
+  } else {
+    el.innerHTML = recent.map(t => txHTML(t)).join('');
+  }
+}
+
+function txHTML(t){
+  const d = new Date(t.date);
+  const dateStr = d.getDate() + '/' + (d.getMonth()+1);
+  return `<div class="tx-item">
+    <div class="tx-cat-dot dot-${t.cat}"></div>
+    <span class="tx-cat-tag cat-${t.cat}">${t.cat}</span>
+    <span class="tx-name">${t.name}</span>
+    <span class="tx-date">${dateStr}</span>
+    <span class="tx-amount" style="color:var(--red)">-${fmt(t.amt)}</span>
+    <button class="tx-del" onclick="deleteTx(${t.id})" aria-label="ลบ">×</button>
+  </div>`;
+}
+
+function renderAddPage(){
+  const all = [...state.txs].reverse();
+  const total = all.reduce((s,t) => s+t.amt, 0);
+  document.getElementById('tx-count').textContent = all.length;
+  document.getElementById('tx-total').textContent = fmt(total);
+  const el = document.getElementById('all-tx');
+  if(all.length === 0){
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div>ยังไม่มีรายการ<br>กรอกแบบฟอร์มด้านบนเพื่อเพิ่มรายการแรก</div>';
+  } else {
+    el.innerHTML = all.map(t => txHTML(t)).join('');
+  }
+}
+
+function addTx(){
+  const name = document.getElementById('tx-name').value.trim();
+  const amt = parseFloat(document.getElementById('tx-amt').value);
+  const cat = document.getElementById('tx-cat').value;
+  if(!name){ showToast('กรุณาใส่ชื่อรายการ'); return; }
+  if(!amt || amt <= 0){ showToast('กรุณาใส่จำนวนเงิน'); return; }
+  state.txs.push({ id: state.nextId++, name, amt, cat, date: new Date().toISOString() });
+  saveState();
+  document.getElementById('tx-name').value = '';
+  document.getElementById('tx-amt').value = '';
+  renderAddPage();
+  showToast('เพิ่มรายการแล้ว ✓');
+}
+
+function deleteTx(id){
+  state.txs = state.txs.filter(t => t.id !== id);
+  saveState();
+  renderAddPage();
+  renderHome();
+  showToast('ลบรายการแล้ว');
+}
+
+function renderReport(){
+  const cats = {};
+  state.txs.forEach(t => { cats[t.cat] = (cats[t.cat]||0) + t.amt; });
+  const total = Object.values(cats).reduce((s,v) => s+v, 0);
+  const el = document.getElementById('report-cats');
+  if(Object.keys(cats).length === 0){
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📊</div>ยังไม่มีข้อมูล<br>บันทึกรายจ่ายก่อนเพื่อดูรายงาน</div>';
+    return;
+  }
+  el.innerHTML = Object.entries(cats).sort((a,b) => b[1]-a[1]).map(([cat,amt]) => {
+    const pct = total > 0 ? Math.round(amt/total*100) : 0;
+    const colors = {
+      'อาหาร':'#E8891A','เดินทาง':'var(--blue)','บันเทิง':'#4A46A8',
+      'สุขภาพ':'var(--green)','ช้อปปิ้ง':'#9B2B5C','อื่นๆ':'var(--text3)'
+    };
+    return `<div class="report-row">
+      <span class="report-cat cat-${cat}">${cat}</span>
+      <div class="report-bar-wrap"><div class="report-bar" style="width:${pct}%;background:${colors[cat]||'var(--text3)'}"></div></div>
+      <span class="report-amt">${fmt(amt)}</span>
+      <span class="report-pct">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSettings(){
+  document.getElementById('income-val').value = state.income || '';
+  document.getElementById('pct1-val').value = state.pct[0];
+  document.getElementById('pct2-val').value = state.pct[1];
+  document.getElementById('pct3-val').value = state.pct[2];
+  updatePctHint();
+}
+
+function updatePctHint(){
+  const p1 = parseInt(document.getElementById('pct1-val').value)||0;
+  const p2 = parseInt(document.getElementById('pct2-val').value)||0;
+  const p3 = parseInt(document.getElementById('pct3-val').value)||0;
+  const sum = p1+p2+p3;
+  const el = document.getElementById('pct-hint');
+  el.textContent = 'รวม: ' + sum + '%' + (sum===100?' ✓':' (ต้องได้ 100%)');
+  el.style.color = sum===100 ? 'var(--green)' : 'var(--red)';
+}
+
+document.getElementById('pct1-val').addEventListener('input', updatePctHint);
+document.getElementById('pct2-val').addEventListener('input', updatePctHint);
+document.getElementById('pct3-val').addEventListener('input', updatePctHint);
+
+function saveSettings(){
+  const income = parseFloat(document.getElementById('income-val').value)||0;
+  const p1 = parseInt(document.getElementById('pct1-val').value)||0;
+  const p2 = parseInt(document.getElementById('pct2-val').value)||0;
+  const p3 = parseInt(document.getElementById('pct3-val').value)||0;
+  const msg = document.getElementById('save-msg');
+  if(p1+p2+p3 !== 100){
+    msg.textContent = '% รวมต้องได้ 100 พอดี (ตอนนี้ได้ '+(p1+p2+p3)+'%)';
+    msg.style.color = 'var(--red)';
+    return;
+  }
+  state.income = income;
+  state.pct = [p1,p2,p3];
+  saveState();
+  msg.textContent = 'บันทึกแล้ว กำลังกลับหน้าหลัก...';
+  msg.style.color = 'var(--green)';
+  setTimeout(() => showPage('home'), 800);
+}
+
+function activatePro(){
+  state.pro = true;
+  saveState();
+  const pill = document.getElementById('sidebar-plan');
+  if(pill){ pill.textContent = 'Pro ★'; pill.className = 'plan-pill plan-pro'; }
+  showToast('ยินดีต้อนรับสู่ Pro! ✨');
+  setTimeout(() => showPage('home'), 800);
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Init
+loadState();
+const monthLabel = getMonthLabel();
+const els = ['sidebar-month','home-month-sub'];
+els.forEach(id => { const e = document.getElementById(id); if(e) e.textContent = monthLabel; });
+
+// Pre-fill settings inputs after load
+document.getElementById('income-val').value = state.income || '';
+document.getElementById('pct1-val').value = state.pct[0];
+document.getElementById('pct2-val').value = state.pct[1];
+document.getElementById('pct3-val').value = state.pct[2];
+
+renderHome();
+
+// Enter key in tx form
+document.getElementById('tx-amt').addEventListener('keydown', e => {
+  if(e.key === 'Enter') addTx();
+});
+document.getElementById('tx-name').addEventListener('keydown', e => {
+  if(e.key === 'Enter') document.getElementById('tx-amt').focus();
+});
+</script>
+</body>
+</html>
